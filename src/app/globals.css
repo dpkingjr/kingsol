@@ -429,6 +429,35 @@ a:focus-visible {
   cursor: grab;
 }
 
+/* Opaque copy of the dragged card(s) that follows the pointer (useDragDrop.ts), inside a layer
+   sized to the visible window that clips it, so it can never make the page scroll. */
+.drag-layer {
+  position: absolute;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+  /* not limited to the card area like the board's other children */
+  max-width: none;
+  margin: 0;
+}
+
+.drag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.drag-ghost .card {
+  box-shadow:
+    0 0 0 max(1px, calc(var(--cw) * 0.012)) var(--card-border),
+    0 calc(var(--cw) * 0.06) calc(var(--cw) * 0.16) rgba(0, 0, 0, 0.45);
+}
+
+/* the original stays in place (so drops still line up) but is hidden while its copy moves */
+.drag-source {
+  visibility: hidden;
+}
+
 /* ---------- Cards ---------- */
 
 .card {
@@ -585,6 +614,25 @@ a:focus-visible {
 .stock-stack {
   position: absolute;
   top: -2px;
+}
+
+/* Spider keeps its stock bottom-right: the board stacks vertically and the row sits at the bottom. */
+.board-spider {
+  display: flex;
+  flex-direction: column;
+}
+
+.board-spider > * {
+  width: 100%;
+}
+
+.bottom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--gap);
+  margin-top: auto;
+  padding-top: calc(var(--gap) * 2);
 }
 
 .board-spider .slot.stock {

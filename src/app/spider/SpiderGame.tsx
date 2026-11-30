@@ -102,38 +102,6 @@ export default function SpiderGame() {
 
   return (
     <GameShell {...shell}>
-      <div className="top-row">
-        <div className="pile-group">
-          <Slot
-            className="stock"
-            ariaLabel={`Deal a row (${dealsLeft} left)`}
-            onClick={() => {
-              setSelected(null);
-              const r = dealRow(s);
-              if (r.ok) game.apply(r.state);
-              else setMessage(r.reason);
-            }}
-          >
-            {Array.from({ length: dealsLeft }, (_, i) => (
-              <div key={i} className="stock-stack" style={{ left: `calc(${i} * var(--cw) * 0.12)` }}>
-                <CardView card={s.stock[0]} />
-              </div>
-            ))}
-            {dealsLeft > 0 && <span className="count-badge">{dealsLeft}</span>}
-          </Slot>
-        </div>
-        <div className="completed" aria-label={`${s.completed.length} of 8 runs completed`}>
-          {Array.from({ length: 8 }, (_, i) => {
-            const suit = s.completed[i];
-            return (
-              <div key={i} className={`completed-slot${suit ? " done" : ""}${suit && isRed(suit) ? " red" : ""}`}>
-                {suit ? SUIT_SYMBOL[suit] : ""}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       <div className="tableau cols-10">
         {s.tableau.map((pile, col) => (
           <Column
@@ -153,6 +121,39 @@ export default function SpiderGame() {
             dropOk={drag.hover === `t${col}`}
           />
         ))}
+      </div>
+
+      {/* classic Spider layout: completed runs bottom-left, the deals still to come bottom-right */}
+      <div className="bottom-row">
+        <div className="completed" aria-label={`${s.completed.length} of 8 runs completed`}>
+          {Array.from({ length: 8 }, (_, i) => {
+            const suit = s.completed[i];
+            return (
+              <div key={i} className={`completed-slot${suit ? " done" : ""}${suit && isRed(suit) ? " red" : ""}`}>
+                {suit ? SUIT_SYMBOL[suit] : ""}
+              </div>
+            );
+          })}
+        </div>
+        <div className="pile-group">
+          <Slot
+            className="stock"
+            ariaLabel={`Deal a row (${dealsLeft} left)`}
+            onClick={() => {
+              setSelected(null);
+              const r = dealRow(s);
+              if (r.ok) game.apply(r.state);
+              else setMessage(r.reason);
+            }}
+          >
+            {Array.from({ length: dealsLeft }, (_, i) => (
+              <div key={i} className="stock-stack" style={{ left: `calc(${i - dealsLeft + 1} * var(--cw) * 0.12)` }}>
+                <CardView card={s.stock[0]} />
+              </div>
+            ))}
+            {dealsLeft > 0 && <span className="count-badge">{dealsLeft}</span>}
+          </Slot>
+        </div>
       </div>
     </GameShell>
   );
