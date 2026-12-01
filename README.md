@@ -14,7 +14,7 @@ Every game has undo (also Ctrl/⌘+Z), restart, new game, a move counter, a time
 
 ## Accounts
 
-Signing in is optional; guests can play everything, unless an admin turns **guest play** off under Guest access on the Manage users page. While it's off, visitors who aren't signed in see a sign-in prompt instead of the games (decided on the server, so the game isn't sent to them); signed-in players are unaffected. The setting is stored in the database (`settings` table) and takes effect on the next page load. For signed-in players:
+The site opens on the sign-in page: visitors who aren't signed in are sent there from any page (decided on the server, so no game is sent to them), and see the games once they sign in. Opening a game's link while signed out returns to that game after signing in. An admin can turn **guest play** on under Guest access on the Manage users page, letting anyone play without an account (guest games are saved in the browser); it is off by default. The setting is stored in the database (`settings` table) and takes effect on the next page load. For signed-in players:
 
 - auto-saves are stored on the account, so a game continues in any browser (a guest save already in the browser moves to the account the first time)
 - per-game statistics are kept: games played (counted at the first move), wins, best time, fewest moves (on **Account & stats**)

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { guestPlayAllowed } from "@/lib/settings";
@@ -20,30 +21,17 @@ interface Props {
 export function GamePage({ title, boardClass, path, children }: Props) {
   return (
     <Suspense fallback={<GameSkeleton title={title} boardClass={boardClass} />}>
-      <GameGate title={title} boardClass={boardClass} path={path}>
-        {children}
-      </GameGate>
+      <GameGate path={path}>{children}</GameGate>
     </Suspense>
   );
 }
 
-async function GameGate({ title, boardClass, path, children }: Props) {
+async function GameGate({ path, children }: Pick<Props, "path" | "children">) {
   const user = await getCurrentUser();
 
-  // Decided on the server: a blocked guest never receives the game, only the sign-in prompt.
-  if (!user && !(await guestPlayAllowed())) {
-    return (
-      <GameSkeleton title={title} boardClass={boardClass}>
-        <div className="gate">
-          <h2>Sign in to play</h2>
-          <p className="muted">Guest play is turned off. Sign in with the account an administrator gave you.</p>
-          <Link className="button-link primary-link" href={`/login?next=${encodeURIComponent(path)}`}>
-            Sign in
-          </Link>
-        </div>
-      </GameSkeleton>
-    );
-  }
+  // Decided on the server: a blocked guest never receives the game. They go to sign in, and
+  // come back to this game afterwards.
+  if (!user && !(await guestPlayAllowed())) redirect(`/login?next=${encodeURIComponent(path)}`);
 
   return (
     <SessionUserProvider
@@ -54,7 +42,7 @@ async function GameGate({ title, boardClass, path, children }: Props) {
   );
 }
 
-function GameSkeleton({ title, boardClass, children }: { title: string; boardClass: string; children?: React.ReactNode }) {
+function GameSkeleton({ title, boardClass }: { title: string; boardClass: string }) {
   return (
     <div className="game-page">
       <header className="toolbar">
@@ -65,9 +53,7 @@ function GameSkeleton({ title, boardClass, children }: { title: string; boardCla
           <h1>{title}</h1>
         </div>
       </header>
-      <main className={`board table ${boardClass}`} aria-busy={children ? undefined : "true"}>
-        {children}
-      </main>
+      <main className={`board table ${boardClass}`} aria-busy="true" />
     </div>
   );
 }

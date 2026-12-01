@@ -7,12 +7,13 @@ import { query } from "./db";
 const GUEST_PLAY = "guest_play";
 
 /**
- * Whether people who aren't signed in may play. On unless an admin turned it off.
- * Read fresh on each request (memoized within one render), so a change applies immediately.
+ * Whether people who aren't signed in may play. Off unless an admin turned it on: signed-out
+ * visitors land on the sign-in page. Read fresh on each request (memoized within one render),
+ * so a change applies immediately.
  */
 export const guestPlayAllowed = cache(async (): Promise<boolean> => {
   const rows = await query<{ value: unknown }>("SELECT value FROM settings WHERE key = $1", [GUEST_PLAY]);
-  return rows[0]?.value !== false;
+  return rows[0]?.value === true;
 });
 
 export async function setGuestPlayAllowed(allowed: boolean, adminId: string) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { UserMenu } from "@/components/UserMenu";
 import { WithSessionUser } from "@/components/WithSessionUser";
@@ -36,7 +37,22 @@ const GAMES = [
   },
 ];
 
+/**
+ * The games, for signed-in players. Signed-out visitors land on the sign-in page instead
+ * (unless an admin has turned guest play on), and come back here once signed in.
+ */
 export default function Home() {
+  return (
+    <Suspense fallback={<main className="home table" aria-busy="true" />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const user = await getCurrentUser();
+  if (!user && !(await guestPlayAllowed())) redirect("/login");
+
   return (
     <main className="home table">
       <header className="home-header">
@@ -52,9 +68,6 @@ export default function Home() {
           </Suspense>
         </div>
       </header>
-      <Suspense fallback={null}>
-        <GuestNotice />
-      </Suspense>
       <ul className="game-grid">
         {GAMES.map((g) => (
           <li key={g.href}>
@@ -74,15 +87,5 @@ export default function Home() {
         ))}
       </ul>
     </main>
-  );
-}
-
-/** Tells signed-out visitors they need to sign in, while an admin has turned guest play off. */
-async function GuestNotice() {
-  if ((await getCurrentUser()) || (await guestPlayAllowed())) return null;
-  return (
-    <div className="notice home-notice" role="status">
-      Guest play is turned off. <Link href="/login">Sign in</Link> to play.
-    </div>
   );
 }

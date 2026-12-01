@@ -154,7 +154,8 @@ export function GuestAccessForm({ allowed }: { allowed: boolean }) {
           </span>
         ) : (
           <span>
-            <strong>Off</strong>: visitors who aren&apos;t signed in see a sign-in prompt instead of the games.
+            <strong>Off</strong> (the default): visitors who aren&apos;t signed in are sent to the sign-in page,
+            and see the games once they sign in.
           </span>
         )}
       </p>
