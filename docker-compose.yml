@@ -64,10 +64,7 @@ services:
       target: runner
       args:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
-<<<<<<< HEAD
     image: kingsol-app
-=======
->>>>>>> refs/remotes/origin/main
     container_name: kingsol-app
     restart: unless-stopped
     environment:
