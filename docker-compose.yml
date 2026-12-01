@@ -96,5 +96,6 @@ volumes:
   kingsol-pg:
 
 networks:
+  default:
   webproxy:
     external: true
