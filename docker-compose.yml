@@ -76,9 +76,6 @@ services:
     networks:
       default:
       webproxy:
-        # the name NGINX uses (proxy_pass ... kingsol:3000); unique on a network shared by other
-        # projects, where the service name "app" could belong to someone else
-        aliases: [kingsol]
     depends_on:
       db:
         condition: service_healthy
@@ -99,7 +96,5 @@ volumes:
   kingsol-pg:
 
 networks:
-  # db and migrate stay on the project's private network; only the app joins the shared one
   webproxy:
     external: true
-    name: ${PROXY_NETWORK:-proxy}
