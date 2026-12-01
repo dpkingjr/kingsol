@@ -40,32 +40,27 @@ npm run dev                           # http://localhost:3000
 
 `npm run user:admin -- <username>` also recovers access: on an existing account it sets a new password, makes it an admin and unlocks it. The password can be given non-interactively with `KINGSOL_PASSWORD=...`.
 
-To serve under a sub-path such as `https://davidkingjr.com/kingsol`, put `NEXT_PUBLIC_BASE_PATH=/kingsol` in `.env.production.local` on the server before building (both `next build` and `next start` read it), and install the NGINX config [deploy/nginx/kingsol.conf](deploy/nginx/kingsol.conf) by symlink:
+To serve under a sub-path such as `https://davidkingjr.com/kingsol` behind an NGINX container, run the app with Docker (below) with `KINGSOL_BASE_PATH=/kingsol`, and load [deploy/nginx/kingsol.conf](deploy/nginx/kingsol.conf) into NGINX. One-time setup:
 
-```bash
-# once per server: a folder for the site's apps, included from the existing davidkingjr.com server block
-sudo mkdir -p /etc/nginx/davidkingjr.com.d
-#   ...and inside that server { } block add:  include /etc/nginx/davidkingjr.com.d/*.conf;
+1. `docker network create proxy`: the network shared by NGINX and the app (`PROXY_NETWORK` changes the name).
+2. In NGINX's compose file, join that network and mount the folder read-only: `/path/to/kingsol/deploy/nginx:/etc/nginx/davidkingjr.com.d/kingsol:ro`.
+3. Inside the existing `davidkingjr.com` `server { }` block, add `include /etc/nginx/davidkingjr.com.d/*/*.conf;`.
 
-# install or update Kingsol
-sudo ln -sfn "$PWD/deploy/nginx/kingsol.conf" /etc/nginx/davidkingjr.com.d/kingsol.conf
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-It isn't symlinked into `conf.d` because a `/kingsol` path has to live inside the domain's existing `server` block; `conf.d` files load at the `http` level.
+NGINX reaches the app as `kingsol:3000` over that network, and starts even while the app is down. The file's header has the full steps. (Without Docker, `NEXT_PUBLIC_BASE_PATH=/kingsol` goes in `.env.production.local`, read by both `next build` and `next start`.)
 
 For production, set `DATABASE_URL` (and `DATABASE_SSL=true` if your host requires TLS), run `npm run db:migrate`, then `npm run build && npm start` behind HTTPS. Session cookies are Secure in production; set `SESSION_COOKIE_SECURE=false` only when deliberately serving over plain HTTP.
 
 ### Docker
 
-`docker-compose.yml` runs the whole app: PostgreSQL (`db`), a one-shot `migrate` service that applies the schema, and the app itself (`app`, a Next.js standalone image running as a non-root user, health-checked at `/api/health`).
+`docker-compose.yml` runs the whole app: PostgreSQL (`db`), a one-shot `migrate` service that applies the schema, and the app itself (`app`, a Next.js standalone image running as a non-root user, health-checked at `/api/health`). The app publishes no host port; only the NGINX container on the shared network reaches it.
 
 ```bash
-docker compose up -d --build                                      # app on http://127.0.0.1:3000
+docker network create proxy                                       # once: network shared with the NGINX container
+docker compose up -d --build                                      # app reachable from NGINX as kingsol:3000
 docker compose run --rm migrate npm run user:admin -- admin "Admin"   # first admin (prompts for a password)
 ```
 
-Settings go in a `.env` file next to `docker-compose.yml` (git-ignored): `POSTGRES_PASSWORD`, `KINGSOL_PORT` (host port, default 3000, bound to localhost only), `KINGSOL_BASE_PATH` (e.g. `/kingsol` behind the NGINX config; rebuild after changing it) and `SESSION_COOKIE_SECURE`. The comments at the top of `docker-compose.yml` explain each one.
+Settings go in a `.env` file next to `docker-compose.yml` (git-ignored): `POSTGRES_PASSWORD`, `PROXY_NETWORK` (Docker network shared with NGINX, default `proxy`), `KINGSOL_BASE_PATH` (e.g. `/kingsol` behind the NGINX config; rebuild after changing it) and `SESSION_COOKIE_SECURE`. The comments at the top of `docker-compose.yml` explain each one.
 
 ## Layout
 

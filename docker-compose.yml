@@ -7,9 +7,12 @@
 # Settings come from the environment or a `.env` file next to this file (git-ignored), e.g.:
 #
 #   POSTGRES_PASSWORD=change-me        # used when the database volume is first created
-#   KINGSOL_PORT=3000                  # host port for the app (bound to 127.0.0.1 only)
-#   KINGSOL_BASE_PATH=/kingsol         # when served at https://example.com/kingsol (see deploy/nginx)
+#   KINGSOL_BASE_PATH=/kingsol         # served at https://example.com/kingsol (see deploy/nginx)
+#   PROXY_NETWORK=proxy                # Docker network shared with the NGINX container (default "proxy")
 #   SESSION_COOKIE_SECURE=true         # "false" only when serving over plain HTTP, not localhost
+#
+# The app is reached only through the NGINX container, over PROXY_NETWORK, as "kingsol:3000".
+# Create that network once before the first start:  docker network create proxy
 #
 # POSTGRES_PASSWORD only takes effect when the kingsol-pg volume is created; to change it later,
 # run ALTER USER in psql. KINGSOL_BASE_PATH is built into the image: rebuild (`--build`) after changing it.
@@ -19,6 +22,7 @@ x-database-url: &database-url postgres://kingsol:${POSTGRES_PASSWORD:-kingsol}@d
 services:
   db:
     image: postgres:17-alpine
+    container_name: kingsol-pg
     restart: unless-stopped
     environment:
       POSTGRES_USER: kingsol
@@ -44,6 +48,7 @@ services:
       args:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
     image: kingsol-tools
+    container_name: kingsol-migrate
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
     environment:
       DATABASE_URL: *database-url
@@ -59,22 +64,32 @@ services:
       args:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
     image: kingsol-app
+    container_name: kingsol-app
     restart: unless-stopped
     environment:
       DATABASE_URL: *database-url
       DATABASE_SSL: "false"
       NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
-    ports:
-      # localhost only: put NGINX (deploy/nginx/kingsol.conf) in front for public HTTPS access
-      - "127.0.0.1:${KINGSOL_PORT:-3000}:3000"
+    # No host port: the NGINX container proxies to it over the shared network (deploy/nginx).
+    # To open it directly for testing, add e.g.  ports: ["127.0.0.1:3300:3000"]
+    networks:
+      default:
+      webproxy:
+        # the name NGINX uses (proxy_pass ... kingsol:3000); unique on a network shared by other
+        # projects, where the service name "app" could belong to someone else
+        aliases: [kingsol]
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000${KINGSOL_BASE_PATH:-}/api/health || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:3000${KINGSOL_BASE_PATH:-}/api/health || exit 1",
+        ]
       interval: 15s
       timeout: 5s
       start_period: 10s
@@ -82,3 +97,9 @@ services:
 
 volumes:
   kingsol-pg:
+
+networks:
+  # db and migrate stay on the project's private network; only the app joins the shared one
+  webproxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
