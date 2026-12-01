@@ -7,15 +7,17 @@
 # Settings come from the environment or a `.env` file next to this file (git-ignored), e.g.:
 #
 #   POSTGRES_PASSWORD=change-me        # used when the database volume is first created
-#   KINGSOL_BASE_PATH=/kingsol         # served at https://example.com/kingsol (see deploy/nginx)
-#   PROXY_NETWORK=proxy                # Docker network shared with the NGINX container (default "proxy")
+#   KINGSOL_BASE_PATH=/kingsol         # sub-path the app is served at; default /kingsol (see deploy/nginx).
+#                                      # Set it empty (KINGSOL_BASE_PATH=) to serve from the root.
 #   SESSION_COOKIE_SECURE=true         # "false" only when serving over plain HTTP, not localhost
 #
-# The app is reached only through the NGINX container, over PROXY_NETWORK, as "kingsol:3000".
-# Create that network once before the first start:  docker network create proxy
+# The app is reached only through the NGINX container, over the external `webproxy` network, as
+# "kingsol-app:3000". Create that network once before the first start:  docker network create webproxy
 #
 # POSTGRES_PASSWORD only takes effect when the kingsol-pg volume is created; to change it later,
-# run ALTER USER in psql. KINGSOL_BASE_PATH is built into the image: rebuild (`--build`) after changing it.
+# run ALTER USER in psql. KINGSOL_BASE_PATH is built into the image (Next.js fixes the base path at
+# build time): after changing it, rebuild with `docker compose up -d --build`, or the old image keeps
+# serving the old path.
 
 x-database-url: &database-url postgres://kingsol:${POSTGRES_PASSWORD:-kingsol}@db:5432/kingsol
 
@@ -46,7 +48,7 @@ services:
       context: .
       target: build
       args:
-        NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
+        NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH-/kingsol}
     container_name: kingsol-migrate
     image: kingsol-tools
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
@@ -62,14 +64,14 @@ services:
       context: .
       target: runner
       args:
-        NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
+        NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH-/kingsol}
     image: kingsol-app
     container_name: kingsol-app
     restart: unless-stopped
     environment:
       DATABASE_URL: *database-url
       DATABASE_SSL: "false"
-      NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
+      # (NEXT_PUBLIC_BASE_PATH comes from the image itself, so it always matches the build)
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
     # No host port: the NGINX container proxies to it over the shared network (deploy/nginx).
     # To open it directly for testing, add e.g.  ports: ["127.0.0.1:3300:3000"]
@@ -85,7 +87,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "wget -qO- http://127.0.0.1:3000${KINGSOL_BASE_PATH:-}/api/health || exit 1",
+          "wget -qO- http://127.0.0.1:3000$${NEXT_PUBLIC_BASE_PATH}/api/health || exit 1",
         ]
       interval: 15s
       timeout: 5s
