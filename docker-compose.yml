@@ -19,6 +19,7 @@ x-database-url: &database-url postgres://kingsol:${POSTGRES_PASSWORD:-kingsol}@d
 services:
   db:
     image: postgres:17-alpine
+    container_name: kingsol-pg
     restart: unless-stopped
     environment:
       POSTGRES_USER: kingsol
@@ -43,6 +44,7 @@ services:
       target: build
       args:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
+    container_name: kingsol-migrate
     image: kingsol-tools
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
     environment:
@@ -58,7 +60,7 @@ services:
       target: runner
       args:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
-    image: kingsol-app
+    container_name: kingsol-app
     restart: unless-stopped
     environment:
       DATABASE_URL: *database-url
