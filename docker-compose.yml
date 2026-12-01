@@ -49,7 +49,6 @@ services:
         NEXT_PUBLIC_BASE_PATH: ${KINGSOL_BASE_PATH:-}
     container_name: kingsol-migrate
     image: kingsol-tools
-    container_name: kingsol-migrate
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
     environment:
       DATABASE_URL: *database-url
