@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/format";
 import { useSessionUser } from "./SessionUser";
 import { UserMenu } from "./UserMenu";
+import { WinCelebration } from "./WinCelebration";
 
 interface Props {
   title: string;
@@ -67,7 +68,20 @@ export function GameShell({
     return () => ro.disconnect();
   }, []);
 
-  const where = useSessionUser() ? "to your account" : "in this browser";
+  const user = useSessionUser();
+  const where = user ? "to your account" : "in this browser";
+
+  // Admins can preview the win animation. It changes nothing: no win, stats or save, and the
+  // game carries on afterwards. The number restarts the animation on Replay.
+  const isAdmin = user?.role === "admin";
+  const [testWin, setTestWin] = useState(0);
+  const testing = testWin > 0 && !won;
+  useEffect(() => {
+    if (!testing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTestWin(0);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [testing]);
 
   return (
     <div className="game-page" style={{ "--header-h": `${headerHeight}px` } as React.CSSProperties}>
@@ -110,6 +124,15 @@ export function GameShell({
           <button className="primary" onClick={onNewGame}>
             New game
           </button>
+          {isAdmin && (
+            <button
+              className="admin-test"
+              onClick={() => setTestWin((n) => n + 1)}
+              title="Admin: preview the win animation. Doesn't affect this game, its save or stats."
+            >
+              Test win
+            </button>
+          )}
           <UserMenu />
         </div>
       </header>
@@ -123,16 +146,34 @@ export function GameShell({
         {rules}
       </details>
 
-      {won && (
-        <div className="win-overlay" role="dialog" aria-label="You won">
+      {(won || testing) && (
+        <div
+          key={won ? "won" : testWin}
+          className="win-overlay"
+          role="dialog"
+          aria-label={won ? "You won" : "Win animation test"}
+        >
+          <WinCelebration />
           <div className="win-box">
             <h2>You won!</h2>
             <p>
-              {moves} moves · {formatTime(elapsedSeconds)}
+              {moves} {moves === 1 ? "move" : "moves"} · {formatTime(elapsedSeconds)}
             </p>
-            <button className="primary" onClick={onNewGame}>
-              Play again
-            </button>
+            {won ? (
+              <button className="primary" onClick={onNewGame}>
+                Play again
+              </button>
+            ) : (
+              <>
+                <p className="win-test-note">Test only: this game carries on.</p>
+                <div className="win-actions">
+                  <button onClick={() => setTestWin((n) => n + 1)}>Replay</button>
+                  <button className="primary" onClick={() => setTestWin(0)} autoFocus>
+                    Close
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
