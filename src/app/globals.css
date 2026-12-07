@@ -371,7 +371,12 @@ a:focus-visible {
 
 .board-freecell {
   --cols: 8;
-  --cw: min(calc(var(--avail-w) / 8.84), calc(var(--avail-h) / 5.5));
+  /* extra space between the free cells (left) and the foundations (right); the tableau spreads
+     out by the same amount, so its outer columns stay lined up with the piles above */
+  --split: calc(var(--cw) * 0.6);
+  --content-w: calc(8 * var(--cw) + 7 * var(--gap) + var(--split));
+  /* 8 columns + 7 gaps + the split */
+  --cw: min(calc(var(--avail-w) / 9.44), calc(var(--avail-h) / 5.5));
 }
 
 .board-spider {
