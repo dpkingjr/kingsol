@@ -167,11 +167,11 @@ export function GameShell({
             </p>
             {won ? (
               <div className="win-actions">
-                <button onClick={() => router.push("/")} title="Back to all games">
-                  Exit
-                </button>
                 <button className="primary" onClick={onNewGame}>
                   Play again
+                </button>
+                <button onClick={() => router.push("/")} title="Back to all games">
+                  Exit
                 </button>
               </div>
             ) : (
