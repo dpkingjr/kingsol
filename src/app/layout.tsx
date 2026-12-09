@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { TABLE_THEME_BOOT_SCRIPT } from "@/lib/tableTheme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,7 +19,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={geistSans.variable}>
+    // suppressHydrationWarning: the boot script sets data-table before React hydrates
+    <html lang="en" className={geistSans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TABLE_THEME_BOOT_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

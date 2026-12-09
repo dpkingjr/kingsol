@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/format";
 import { useSessionUser } from "./SessionUser";
+import { TableThemePicker } from "./TableThemePicker";
 import { UserMenu } from "./UserMenu";
 import { WinCelebration } from "./WinCelebration";
 
@@ -20,6 +22,8 @@ interface Props {
   onNewGame: () => void;
   onRestart: () => void;
   options?: React.ReactNode;
+  /** Game controls shown after the auto-save checkbox. */
+  trailingOptions?: React.ReactNode;
   status?: React.ReactNode;
   message?: string | null;
   boardClass: string;
@@ -40,6 +44,7 @@ export function GameShell({
   onNewGame,
   onRestart,
   options,
+  trailingOptions,
   status,
   message,
   boardClass,
@@ -68,12 +73,12 @@ export function GameShell({
     return () => ro.disconnect();
   }, []);
 
+  const router = useRouter();
   const user = useSessionUser();
   const where = user ? "to your account" : "in this browser";
 
-  // Admins can preview the win animation. It changes nothing: no win, stats or save, and the
+  // Admins can preview the win animation from the user menu. It changes nothing: no win, stats or save, and the
   // game carries on afterwards. The number restarts the animation on Replay.
-  const isAdmin = user?.role === "admin";
   const [testWin, setTestWin] = useState(0);
   const testing = testWin > 0 && !won;
   useEffect(() => {
@@ -115,6 +120,8 @@ export function GameShell({
             <input type="checkbox" checked={autoSave} onChange={(e) => onToggleAutoSave(e.target.checked)} />
             Auto-save
           </label>
+          {trailingOptions}
+          <TableThemePicker />
           <button onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/⌘+Z)">
             Undo
           </button>
@@ -124,16 +131,15 @@ export function GameShell({
           <button className="primary" onClick={onNewGame}>
             New game
           </button>
-          {isAdmin && (
-            <button
-              className="admin-test"
-              onClick={() => setTestWin((n) => n + 1)}
-              title="Admin: preview the win animation. Doesn't affect this game, its save or stats."
-            >
-              Test win
-            </button>
-          )}
-          <UserMenu />
+          <UserMenu
+            adminActions={[
+              {
+                label: "Test win",
+                title: "Preview the win animation. Doesn't affect this game, its save or stats.",
+                onSelect: () => setTestWin((n) => n + 1),
+              },
+            ]}
+          />
         </div>
       </header>
 
@@ -160,9 +166,14 @@ export function GameShell({
               {moves} {moves === 1 ? "move" : "moves"} · {formatTime(elapsedSeconds)}
             </p>
             {won ? (
-              <button className="primary" onClick={onNewGame}>
-                Play again
-              </button>
+              <div className="win-actions">
+                <button onClick={() => router.push("/")} title="Back to all games">
+                  Exit
+                </button>
+                <button className="primary" onClick={onNewGame}>
+                  Play again
+                </button>
+              </div>
             ) : (
               <>
                 <p className="win-test-note">Test only: this game carries on.</p>

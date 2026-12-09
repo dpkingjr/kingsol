@@ -47,7 +47,7 @@ export default function SpiderGame() {
       game.restart();
     },
     boardClass: "board-spider",
-    options: (
+    trailingOptions: (
       <select
         aria-label="Number of suits"
         value={suitCount}
